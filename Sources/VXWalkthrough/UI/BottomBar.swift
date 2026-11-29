@@ -178,6 +178,13 @@ struct WalkthroughBottomBar: View {
     }
 }
 
+/// Press feedback only: no disabled dimming (the bar draws its own disabled fill).
+private struct BarPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
 /// The bar's primary button: full width, labeled, wraps rather than truncates.
 private struct BarPrimaryButton: View {
     let title: String
@@ -216,7 +223,10 @@ private struct BarPrimaryButton: View {
             .background(fill)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        // ⚠️ Not `.plain`: that style halves the whole button when disabled, which turned the
+        // label into light-on-light. The disabled look is the fill alone; VoiceOver still
+        // reads the button as dimmed through `.disabled`.
+        .buttonStyle(BarPressStyle())
         .disabled(!isEnabled || isLoading)
         .accessibilityIdentifier(accessibilityID)
     }

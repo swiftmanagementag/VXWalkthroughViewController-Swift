@@ -7,6 +7,19 @@
 
 import SwiftUI
 
+/// Applies the theme's Dynamic Type cap, when it sets one.
+private struct DynamicTypeCap: ViewModifier {
+    let maximum: DynamicTypeSize?
+
+    func body(content: Content) -> some View {
+        if let maximum {
+            content.dynamicTypeSize(...maximum)
+        } else {
+            content
+        }
+    }
+}
+
 struct WalkthroughContainer: View {
     @Bindable var model: WalkthroughModel
     let showsClose: Bool
@@ -39,24 +52,26 @@ struct WalkthroughContainer: View {
                 theme.background.ignoresSafeArea()
 
                 if let barStyle = theme.bottomBarStyle {
-                    // The bar is a bottom safe-area inset of the pager, so every
-                    // page lays out ABOVE it: no page content can run under the
-                    // controls, at any text size.
-                    pager
-                        .safeAreaInset(edge: .bottom, spacing: 0) {
-                            WalkthroughBottomBar(
-                                model: model,
-                                style: barStyle,
-                                pageAction: model.currentStepID.flatMap { barActions[$0] }
-                            )
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { newValue in
-                                barHeight = newValue
-                                updateCircleDiameter(containerSize: containerSize)
-                            }
+                    // The pager ENDS at the bar's top edge, so no page content
+                    // can run under the controls, at any text size. ⛔ Not a
+                    // safe-area inset: a page's vertical scroll view scrolls into
+                    // an inset, and its content showed through behind the bar.
+                    VStack(spacing: 0) {
+                        pager
+                            .clipped()
+                        WalkthroughBottomBar(
+                            model: model,
+                            style: barStyle,
+                            pageAction: model.currentStepID.flatMap { barActions[$0] }
+                        )
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { newValue in
+                            barHeight = newValue
+                            updateCircleDiameter(containerSize: containerSize)
                         }
-                        .onPreferenceChange(WalkthroughBarActionKey.self) { newValue in
-                            barActions = newValue
-                        }
+                    }
+                    .onPreferenceChange(WalkthroughBarActionKey.self) { newValue in
+                        barActions = newValue
+                    }
                 } else {
                     pager
 
@@ -84,6 +99,7 @@ struct WalkthroughContainer: View {
             }
             .environment(\.walkthroughResolvedCircleDiameter, resolvedCircleDiameter)
         }
+        .modifier(DynamicTypeCap(maximum: theme.maximumDynamicTypeSize))
         .environment(\.walkthroughTheme, theme)
         .onAppear { scrolledID = model.currentStepID }
         .onChange(of: model.currentIndex) { _, _ in

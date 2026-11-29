@@ -24,6 +24,8 @@ struct BottomBarTests {
         #expect(theme.fieldPlaceholderColor == nil)
         #expect(theme.fieldLabelFont == .caption)
         #expect(theme.circleStyle.accessibilityMaxDiameter == nil)
+        #expect(theme.maximumDynamicTypeSize == nil)
+        #expect(theme.hidesImagesAtAccessibilitySizes == false)
     }
 
     @Test("The bottom bar style is reachable from the theme with its labels")

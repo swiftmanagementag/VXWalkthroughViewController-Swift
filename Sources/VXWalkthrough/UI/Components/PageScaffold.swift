@@ -14,12 +14,13 @@ struct PageScaffold<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     @Environment(\.walkthroughTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(spacing: 20) {
             Spacer(minLength: 0)
 
-            if !step.image.isEmpty {
+            if !step.image.isEmpty, !(theme.hidesImagesAtAccessibilitySizes && dynamicTypeSize.isAccessibilitySize) {
                 WalkthroughImageView(image: step.image, style: theme.imageStyle)
             }
 

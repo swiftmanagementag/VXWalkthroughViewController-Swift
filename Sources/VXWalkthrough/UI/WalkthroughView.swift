@@ -26,6 +26,7 @@ public struct WalkthroughView: View {
     private var onAction: (@MainActor (WalkthroughAction) -> Void)?
     private var actionHandler: WalkthroughActionHandler?
     private var customProviders: [String: @MainActor (WalkthroughPageProxy) -> AnyView] = [:]
+    private var initialStepID: String?
 
     @State private var model: WalkthroughModel?
 
@@ -52,6 +53,9 @@ public struct WalkthroughView: View {
             model.onPageChange = onPageChange
             model.onAction = onAction
             model.actionHandler = actionHandler
+            if let initialStepID, let index = model.steps.firstIndex(where: { $0.id == initialStepID }) {
+                model.go(to: index)
+            }
             self.model = model
         }
     }
@@ -84,6 +88,14 @@ public struct WalkthroughView: View {
     public func actionHandler(_ handler: @escaping WalkthroughActionHandler) -> Self {
         var copy = self
         copy.actionHandler = handler
+        return copy
+    }
+
+    /// Opens the walkthrough on the step with this id instead of the first one
+    /// (e.g. resuming, or rendering one page in context). Unknown ids are ignored.
+    public func initialStep(_ id: String?) -> Self {
+        var copy = self
+        copy.initialStepID = id
         return copy
     }
 

@@ -201,6 +201,13 @@ public struct WalkthroughTheme: Sendable, Equatable {
     public var usesFilledFields: Bool = false
     /// Navigation chrome (default `.cornerControls`, the legacy look).
     public var navigationStyle: NavigationStyle = .cornerControls
+    /// Largest Dynamic Type size the walkthrough follows. `nil` (default)
+    /// follows every size. A short, single-screen flow can cap it so a page's
+    /// text and its control fit one screen at the largest sizes.
+    public var maximumDynamicTypeSize: DynamicTypeSize? = nil
+    /// Hide the page images at accessibility text sizes so the text and the
+    /// controls keep the room (default `false`).
+    public var hidesImagesAtAccessibilitySizes: Bool = false
 
     public var pageIndicatorColor: Color?
     /// Color of the selected page-indicator dot. `nil` falls back to
