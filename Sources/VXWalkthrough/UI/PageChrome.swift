@@ -92,7 +92,7 @@ struct PageChrome: View {
     }
 }
 
-private struct PageIndicator: View {
+struct PageIndicator: View {
     let count: Int
     let current: Int
     /// Explicit unselected-dot color, if the theme set one.

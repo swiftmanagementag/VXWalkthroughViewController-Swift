@@ -13,15 +13,30 @@ struct WalkthroughPrimaryButton: View {
     /// Optional per-button style. When `nil`, the theme's
     /// `resolvedActionButtonStyle` is used.
     var styleOverride: WalkthroughTheme.WalkthroughButtonStyle? = nil
-    let action: () -> Void
+    let action: @MainActor @Sendable () -> Void
 
     @Environment(\.walkthroughTheme) private var theme
+    @Environment(\.walkthroughHasBottomBar) private var hasBottomBar
+    @Environment(\.walkthroughStepID) private var stepID
 
     private var style: WalkthroughTheme.WalkthroughButtonStyle {
         styleOverride ?? theme.resolvedActionButtonStyle
     }
 
     var body: some View {
+        if hasBottomBar, stepID != nil {
+            // `.bottomBar` style: the page's action IS the bar's primary button,
+            // so the page draws nothing here (one forward action per page).
+            Color.clear
+                .frame(height: 0)
+                .accessibilityHidden(true)
+                .walkthroughPrimaryAction(title, isEnabled: isEnabled, isLoading: isLoading, action: action)
+        } else {
+            inlineButton
+        }
+    }
+
+    private var inlineButton: some View {
         Button(action: action) {
             ZStack {
                 Text(title).opacity(isLoading ? 0 : 1)

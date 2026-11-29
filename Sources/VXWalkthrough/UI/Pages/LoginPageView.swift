@@ -88,11 +88,11 @@ struct LoginPageView: View {
     @ViewBuilder
     private var loginField: some View {
         if spec.loginSecure {
-            SecureField(loginPlaceholder, text: $login)
+            SecureField(text: $login, prompt: prompt(loginPlaceholder)) { Text(loginPlaceholder) }
                 .focused($focus, equals: .login)
                 .accessibilityIdentifier("walkthrough.login.email")
         } else {
-            TextField(loginPlaceholder, text: $login)
+            TextField(text: $login, prompt: prompt(loginPlaceholder)) { Text(loginPlaceholder) }
                 .focused($focus, equals: .login)
                 .emailFieldConfiguration()
                 .accessibilityIdentifier("walkthrough.login.email")
@@ -102,12 +102,16 @@ struct LoginPageView: View {
     @ViewBuilder
     private var passwordField: some View {
         if spec.passwordSecure {
-            SecureField(spec.resolvedPasswordPlaceholder, text: $password)
+            SecureField(text: $password, prompt: prompt(spec.resolvedPasswordPlaceholder)) {
+                Text(spec.resolvedPasswordPlaceholder)
+            }
                 .focused($focus, equals: .password)
                 .passwordFieldConfiguration()
                 .accessibilityIdentifier("walkthrough.login.password")
         } else {
-            TextField(spec.resolvedPasswordPlaceholder, text: $password)
+            TextField(text: $password, prompt: prompt(spec.resolvedPasswordPlaceholder)) {
+                Text(spec.resolvedPasswordPlaceholder)
+            }
                 .focused($focus, equals: .password)
                 .accessibilityIdentifier("walkthrough.login.password")
         }
@@ -154,20 +158,55 @@ struct LoginPageView: View {
         password = code
     }
 
+    private func prompt(_ text: String) -> Text {
+        WalkthroughFieldChrome.prompt(text, theme: theme)
+    }
+
     @ViewBuilder
     private func labeledField(_ prompt: String, @ViewBuilder field: () -> some View) -> some View {
+        WalkthroughFieldChrome.labeled(prompt, theme: theme, field: field)
+    }
+}
+
+/// The filled form field shared by the login page and (with
+/// `usesFilledFields`) the sign-up and input pages.
+enum WalkthroughFieldChrome {
+    /// Placeholder text in the theme's placeholder color, when one is set.
+    static func prompt(_ text: String, theme: WalkthroughTheme) -> Text {
+        if let color = theme.fieldPlaceholderColor {
+            return Text(text).foregroundStyle(color)
+        }
+        return Text(text)
+    }
+
+    @MainActor @ViewBuilder
+    static func labeled(
+        _ prompt: String,
+        theme: WalkthroughTheme,
+        @ViewBuilder field: () -> some View
+    ) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             if !prompt.isEmpty {
-                Text(prompt).font(.caption).foregroundStyle(theme.bodyColor)
+                Text(prompt).font(theme.fieldLabelFont).foregroundStyle(theme.bodyColor)
             }
             // 👤 Operator 2026-09-04: the inputs should be a little taller with rounded
             // edges. `.roundedBorder` is the SYSTEM style — short, hairline-bordered, and
             // not themeable — so the chrome is owned here instead.
-            field()
-                .textFieldStyle(.plain)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 44)
-                .background(theme.fieldBackground, in: .rect(cornerRadius: 10))
+            filled(field(), theme: theme)
+        }
+    }
+
+    @MainActor @ViewBuilder
+    static func filled(_ field: some View, theme: WalkthroughTheme) -> some View {
+        let base = field
+            .textFieldStyle(.plain)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(theme.fieldBackground, in: .rect(cornerRadius: 10))
+        if let foreground = theme.fieldForeground {
+            base.foregroundStyle(foreground)
+        } else {
+            base
         }
     }
 }

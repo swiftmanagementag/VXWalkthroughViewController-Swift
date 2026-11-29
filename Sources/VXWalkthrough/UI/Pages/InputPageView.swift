@@ -44,20 +44,30 @@ struct InputPageView: View {
         VStack(alignment: .leading, spacing: 4) {
             if !field.prompt.isEmpty {
                 Text(field.prompt)
-                    .font(.caption)
+                    .font(theme.fieldLabelFont)
                     .foregroundStyle(theme.bodyColor)
             }
             Group {
-                if field.content == .password {
-                    SecureField(field.placeholder, text: binding(for: field))
+                if theme.usesFilledFields {
+                    WalkthroughFieldChrome.filled(input(field), theme: theme)
                 } else {
-                    TextField(field.placeholder, text: binding(for: field))
+                    input(field)
+                        .textFieldStyle(.roundedBorder)
                 }
             }
-            .textFieldStyle(.roundedBorder)
             .focused($focusedField, equals: field.id)
             .applyContentType(field.content)
             .accessibilityIdentifier("walkthrough.field.\(field.id)")
+        }
+    }
+
+    @ViewBuilder
+    private func input(_ field: InputField) -> some View {
+        let prompt = WalkthroughFieldChrome.prompt(field.placeholder, theme: theme)
+        if field.content == .password {
+            SecureField(text: binding(for: field), prompt: prompt) { Text(field.placeholder) }
+        } else {
+            TextField(text: binding(for: field), prompt: prompt) { Text(field.placeholder) }
         }
     }
 

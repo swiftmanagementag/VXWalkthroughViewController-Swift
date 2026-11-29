@@ -18,28 +18,63 @@ struct WalkthroughContainer: View {
     // iPad multitasking, Mac Catalyst resize).
     @State private var maxContentHeight: CGFloat = 0
     @State private var resolvedCircleDiameter: CGFloat?
+    /// `.bottomBar` style: each page's own action (keyed by step id) and the
+    /// bar's measured height (kept clear when sizing the circle).
+    @State private var barActions: [String: WalkthroughBarAction] = [:]
+    @State private var barHeight: CGFloat = 0
+    @State private var containerSize: CGSize = .zero
     @Environment(\.walkthroughTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Vertical space reserved for the page chrome (page indicator + nav) and
     /// the image-to-content spacing, kept clear when sizing the circle.
     private static let chromeReserve: CGFloat = 140
+    /// `.bottomBar` style: the image-to-content spacing and the page's top and
+    /// bottom breathing room, kept clear in addition to the measured bar.
+    private static let barModeSpacingReserve: CGFloat = 56
 
     var body: some View {
         GeometryReader { geo in
             ZStack {
                 theme.background.ignoresSafeArea()
 
-                pager
+                if let barStyle = theme.bottomBarStyle {
+                    // The bar is a bottom safe-area inset of the pager, so every
+                    // page lays out ABOVE it: no page content can run under the
+                    // controls, at any text size.
+                    pager
+                        .safeAreaInset(edge: .bottom, spacing: 0) {
+                            WalkthroughBottomBar(
+                                model: model,
+                                style: barStyle,
+                                pageAction: model.currentStepID.flatMap { barActions[$0] }
+                            )
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { newValue in
+                                barHeight = newValue
+                                updateCircleDiameter(containerSize: containerSize)
+                            }
+                        }
+                        .onPreferenceChange(WalkthroughBarActionKey.self) { newValue in
+                            barActions = newValue
+                        }
+                } else {
+                    pager
 
-                PageChrome(model: model, showsClose: showsClose)
+                    PageChrome(model: model, showsClose: showsClose)
+                }
             }
             .onPreferenceChange(PageContentHeightPreferenceKey.self) { newValue in
                 maxContentHeight = newValue
                 updateCircleDiameter(containerSize: geo.size)
             }
+            .onAppear { containerSize = geo.size }
             .onChange(of: geo.size) { _, newSize in
                 // Rotation / window resize: re-derive the circle diameter.
+                containerSize = newSize
                 updateCircleDiameter(containerSize: newSize)
+            }
+            .onChange(of: dynamicTypeSize) { _, _ in
+                updateCircleDiameter(containerSize: geo.size)
             }
             .onChange(of: geo.size.width) { _, _ in
                 // Rotation / window resize changes the page width, which leaves
@@ -86,11 +121,18 @@ struct WalkthroughContainer: View {
             resolvedCircleDiameter = nil
             return
         }
-        let leftover = containerSize.height - maxContentHeight - Self.chromeReserve
+        // With the bottom bar the chrome is the bar itself (measured) plus the
+        // image-to-content spacing; the floating style keeps its fixed reserve.
+        let reserve = theme.bottomBarStyle == nil ? Self.chromeReserve : barHeight + Self.barModeSpacingReserve
+        let leftover = containerSize.height - maxContentHeight - reserve
+        var style = theme.circleStyle
+        if dynamicTypeSize.isAccessibilitySize, let cap = style.accessibilityMaxDiameter {
+            style.maxDiameter = min(style.maxDiameter ?? cap, cap)
+        }
         let diameter = CircleSizing.diameter(
             minLeftoverHeight: leftover,
             width: containerSize.width,
-            style: theme.circleStyle
+            style: style
         )
         guard resolvedCircleDiameter != diameter else { return }
         withAnimation(.easeInOut(duration: 0.2)) {
@@ -144,6 +186,8 @@ struct WalkthroughContainer: View {
         // container's base background. Skipped when no override (zero change).
         .background(step.theme.map(\.background) ?? Color.clear)
         .walkthroughTheme(stepTheme)
+        .environment(\.walkthroughStepID, step.id)
+        .environment(\.walkthroughHasBottomBar, theme.bottomBarStyle != nil)
         .environment(
             \.walkthroughAdvance,
             WalkthroughAdvanceAction(

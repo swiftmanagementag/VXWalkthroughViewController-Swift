@@ -41,5 +41,6 @@ struct InfoPageView: View {
         }
         .padding(.horizontal, 32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .walkthroughBarModeScrolling()
     }
 }

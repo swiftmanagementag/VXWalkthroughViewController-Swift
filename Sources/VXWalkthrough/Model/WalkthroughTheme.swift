@@ -40,6 +40,9 @@ public struct WalkthroughTheme: Sendable, Equatable {
         public var borderColor: Color
         /// Whether to draw a soft drop shadow behind the circle.
         public var showsShadow: Bool
+        /// Upper bound on the diameter at accessibility text sizes, so the art
+        /// gives the room to the text. `nil` (default) applies `maxDiameter` alone.
+        public var accessibilityMaxDiameter: CGFloat? = nil
 
         public init(
             maxDiameter: CGFloat? = 320,
@@ -90,6 +93,74 @@ public struct WalkthroughTheme: Sendable, Equatable {
         }
     }
 
+    /// How the walkthrough offers navigation.
+    public enum NavigationStyle: Sendable, Equatable {
+        /// Floating corner controls: a close ✕ at the top, ‹ / page dots / › (✓ on
+        /// the last page) at the bottom. The legacy look and the default.
+        case cornerControls
+        /// A pinned bottom bar: page dots, one full-width labeled primary button
+        /// and a text secondary. A page's own action (login, sign-up, action, …
+        /// or `walkthroughPrimaryAction` on a custom page) becomes the primary,
+        /// so a page never shows two forward actions.
+        case bottomBar(BottomBarStyle)
+    }
+
+    /// Labels and styling for the `.bottomBar` navigation style.
+    public struct BottomBarStyle: Sendable, Equatable {
+        /// Primary label on a page without its own action.
+        public var nextTitle: String
+        /// Primary label on the last page.
+        public var doneTitle: String
+        /// Secondary label on a page without its own action: closes the walkthrough.
+        public var skipTitle: String
+        /// Secondary label on a page with its own action: skips just that page.
+        public var laterTitle: String
+        /// Primary button fill / label / corners. `nil` = filled with `accent`,
+        /// white label, `buttonCornerRadius`.
+        public var primaryStyle: WalkthroughButtonStyle?
+        /// Fill of a disabled primary button (its label keeps its color).
+        public var disabledBackground: Color
+        /// Secondary text color. `nil` = `titleColor`.
+        public var secondaryColor: Color?
+        /// Whether the page dots sit above the primary button.
+        public var showsPageIndicator: Bool
+        /// Largest Dynamic Type size the bar follows, so at the largest sizes it
+        /// does not take the room the page's own text needs.
+        public var maximumDynamicTypeSize: DynamicTypeSize
+        /// Readable width of the bar on wide screens.
+        public var maxWidth: CGFloat
+        public var horizontalPadding: CGFloat
+        public var spacing: CGFloat
+
+        public init(
+            nextTitle: String = "Next",
+            doneTitle: String = "Done",
+            skipTitle: String = "Skip",
+            laterTitle: String = "Not now",
+            primaryStyle: WalkthroughButtonStyle? = nil,
+            disabledBackground: Color = .white.opacity(0.22),
+            secondaryColor: Color? = nil,
+            showsPageIndicator: Bool = true,
+            maximumDynamicTypeSize: DynamicTypeSize = .accessibility2,
+            maxWidth: CGFloat = 560,
+            horizontalPadding: CGFloat = 24,
+            spacing: CGFloat = 12
+        ) {
+            self.nextTitle = nextTitle
+            self.doneTitle = doneTitle
+            self.skipTitle = skipTitle
+            self.laterTitle = laterTitle
+            self.primaryStyle = primaryStyle
+            self.disabledBackground = disabledBackground
+            self.secondaryColor = secondaryColor
+            self.showsPageIndicator = showsPageIndicator
+            self.maximumDynamicTypeSize = maximumDynamicTypeSize
+            self.maxWidth = maxWidth
+            self.horizontalPadding = horizontalPadding
+            self.spacing = spacing
+        }
+    }
+
     /// Motion intensity for scroll-driven parallax effects.
     public enum MotionStyle: Sendable, Equatable {
         case none
@@ -118,6 +189,18 @@ public struct WalkthroughTheme: Sendable, Equatable {
     /// ⚠️ Optional WITH a default so this stays source-compatible: every existing
     /// caller constructs the theme without it and keeps working.
     public var fieldBackground: Color = Color.white.opacity(0.12)
+    /// Text color inside the form fields. `nil` keeps the system color.
+    public var fieldForeground: Color? = nil
+    /// Placeholder color inside the form fields. `nil` keeps the system color.
+    public var fieldPlaceholderColor: Color? = nil
+    /// Font of the labels above the form fields (default `.caption`).
+    public var fieldLabelFont: Font = .caption
+    /// When `true` the sign-up and input pages draw the login page's filled
+    /// field (`fieldBackground`, 44 pt, rounded) instead of the system
+    /// `.roundedBorder` style, so every form in the walkthrough matches.
+    public var usesFilledFields: Bool = false
+    /// Navigation chrome (default `.cornerControls`, the legacy look).
+    public var navigationStyle: NavigationStyle = .cornerControls
 
     public var pageIndicatorColor: Color?
     /// Color of the selected page-indicator dot. `nil` falls back to
@@ -177,6 +260,12 @@ public struct WalkthroughTheme: Sendable, Equatable {
                 foreground: .white,
                 cornerStyle: .radius(buttonCornerRadius)
             )
+    }
+
+    /// The bottom-bar style when `navigationStyle` is `.bottomBar`.
+    public var bottomBarStyle: BottomBarStyle? {
+        if case let .bottomBar(style) = navigationStyle { return style }
+        return nil
     }
 
     /// Tint for the Next / Previous / Close controls (falls back to `titleColor`).

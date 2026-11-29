@@ -58,6 +58,7 @@ struct PageScaffold<Content: View>: View {
         }
         .padding(.horizontal, 32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .walkthroughBarModeScrolling()
     }
 
     private var isFailure: Bool {
