@@ -40,7 +40,7 @@ struct InfoPageView: View {
 
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 32)
+        .padding(.horizontal, theme.contentHorizontalPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: theme.contentAlignment.frame)
         .walkthroughBarModeScrolling()
     }

@@ -17,6 +17,7 @@ struct ContentAlignmentTests {
         #expect(WalkthroughTheme.default.contentAlignment == .center)
         #expect(WalkthroughTheme.ContentAlignment.center.text == .center)
         #expect(WalkthroughTheme.ContentAlignment.center.horizontal == .center)
+        #expect(WalkthroughTheme.default.contentHorizontalPadding == 32)
     }
 
     @Test("A per-step theme can lead-align one page")

@@ -223,6 +223,9 @@ public struct WalkthroughTheme: Sendable, Equatable {
     public var hidesImagesAtAccessibilitySizes: Bool = false
     /// Alignment of the stock pages' image, title and body (default `.center`).
     public var contentAlignment: ContentAlignment = .center
+    /// Side margin of the stock pages' content column (default 32 pt), so a
+    /// page can line up with host pages that use a different margin.
+    public var contentHorizontalPadding: CGFloat = 32
 
     public var pageIndicatorColor: Color?
     /// Color of the selected page-indicator dot. `nil` falls back to
