@@ -22,17 +22,40 @@ public struct WalkthroughBarAction: Equatable, Sendable {
     public var title: String
     public var isEnabled: Bool
     public var isLoading: Bool
+    /// An optional text button stacked between the primary and the bar's own
+    /// secondary ("Later"): a page's side action (a link, a settings entry) that
+    /// would otherwise sit at the bottom of the scrolling content, where the
+    /// edge fade hides it at accessibility sizes.
+    public var secondary: Secondary?
     let perform: @MainActor @Sendable () -> Void
+
+    public struct Secondary: Equatable, Sendable {
+        public var title: String
+        public var accessibilityID: String?
+        let perform: @MainActor @Sendable () -> Void
+
+        public init(title: String, accessibilityID: String? = nil, perform: @escaping @MainActor @Sendable () -> Void) {
+            self.title = title
+            self.accessibilityID = accessibilityID
+            self.perform = perform
+        }
+
+        public static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.title == rhs.title && lhs.accessibilityID == rhs.accessibilityID
+        }
+    }
 
     public init(
         title: String,
         isEnabled: Bool = true,
         isLoading: Bool = false,
+        secondary: Secondary? = nil,
         perform: @escaping @MainActor @Sendable () -> Void
     ) {
         self.title = title
         self.isEnabled = isEnabled
         self.isLoading = isLoading
+        self.secondary = secondary
         self.perform = perform
     }
 
@@ -40,6 +63,7 @@ public struct WalkthroughBarAction: Equatable, Sendable {
     /// shows changes. The closure reads the page's live state when called.
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.title == rhs.title && lhs.isEnabled == rhs.isEnabled && lhs.isLoading == rhs.isLoading
+            && lhs.secondary == rhs.secondary
     }
 }
 
@@ -103,10 +127,13 @@ public extension View {
         _ title: String,
         isEnabled: Bool = true,
         isLoading: Bool = false,
+        secondary: WalkthroughBarAction.Secondary? = nil,
         action: @escaping @MainActor @Sendable () -> Void
     ) -> some View {
         modifier(WalkthroughPrimaryActionModifier(
-            action: WalkthroughBarAction(title: title, isEnabled: isEnabled, isLoading: isLoading, perform: action)
+            action: WalkthroughBarAction(
+                title: title, isEnabled: isEnabled, isLoading: isLoading, secondary: secondary, perform: action
+            )
         ))
     }
 }
@@ -143,6 +170,9 @@ struct WalkthroughBottomBar: View {
                     accessibilityID: "walkthrough.primaryButton"
                 ) { pageAction.perform() }
 
+                if let side = pageAction.secondary {
+                    secondary(side.title, id: side.accessibilityID ?? "walkthrough.pageSecondary") { side.perform() }
+                }
                 secondary(style.laterTitle, id: "walkthrough.later") { model.goNext() }
             } else {
                 BarPrimaryButton(
