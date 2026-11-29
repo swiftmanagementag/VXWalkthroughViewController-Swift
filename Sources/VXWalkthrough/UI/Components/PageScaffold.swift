@@ -17,19 +17,19 @@ struct PageScaffold<Content: View>: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(alignment: theme.contentAlignment.horizontal, spacing: 20) {
             Spacer(minLength: 0)
 
             if !step.image.isEmpty, !(theme.hidesImagesAtAccessibilitySizes && dynamicTypeSize.isAccessibilitySize) {
                 WalkthroughImageView(image: step.image, style: theme.imageStyle)
             }
 
-            VStack(spacing: 20) {
+            VStack(alignment: theme.contentAlignment.horizontal, spacing: 20) {
                 if !displayTitle.isEmpty {
                     Text(displayTitleAttributed)
                         .font(theme.titleFont)
                         .foregroundStyle(theme.titleColor)
-                        .multilineTextAlignment(.center)
+                        .multilineTextAlignment(theme.contentAlignment.text)
                         .accessibilityIdentifier("walkthrough.page.title")
                 }
 
@@ -37,7 +37,7 @@ struct PageScaffold<Content: View>: View {
                     Text(body.attributedString())
                         .font(theme.bodyFont)
                         .foregroundStyle(theme.bodyColor)
-                        .multilineTextAlignment(.center)
+                        .multilineTextAlignment(theme.contentAlignment.text)
                 }
 
                 // The success/failure message replaces controls when terminal.
@@ -47,7 +47,7 @@ struct PageScaffold<Content: View>: View {
                     Text(AttributedTitle(message).attributedString())
                         .font(theme.bodyFont)
                         .foregroundStyle(isFailure ? .red : theme.bodyColor)
-                        .multilineTextAlignment(.center)
+                        .multilineTextAlignment(theme.contentAlignment.text)
                         .accessibilityIdentifier("walkthrough.page.stateMessage")
                 } else {
                     content()
@@ -58,7 +58,7 @@ struct PageScaffold<Content: View>: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: theme.contentAlignment.frame)
         .walkthroughBarModeScrolling()
     }
 

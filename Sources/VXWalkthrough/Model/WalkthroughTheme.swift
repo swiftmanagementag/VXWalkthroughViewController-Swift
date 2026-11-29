@@ -161,6 +161,19 @@ public struct WalkthroughTheme: Sendable, Equatable {
         }
     }
 
+    /// Horizontal alignment of a stock page's image, title and body.
+    public enum ContentAlignment: Sendable, Equatable {
+        /// Centered column (the legacy look and the default).
+        case center
+        /// Leading-aligned column, for a page that sits between leading-aligned
+        /// host pages (set it through the step's `theme` override).
+        case leading
+
+        var horizontal: HorizontalAlignment { self == .leading ? .leading : .center }
+        var text: TextAlignment { self == .leading ? .leading : .center }
+        var frame: Alignment { self == .leading ? .leading : .center }
+    }
+
     /// Motion intensity for scroll-driven parallax effects.
     public enum MotionStyle: Sendable, Equatable {
         case none
@@ -208,6 +221,8 @@ public struct WalkthroughTheme: Sendable, Equatable {
     /// Hide the page images at accessibility text sizes so the text and the
     /// controls keep the room (default `false`).
     public var hidesImagesAtAccessibilitySizes: Bool = false
+    /// Alignment of the stock pages' image, title and body (default `.center`).
+    public var contentAlignment: ContentAlignment = .center
 
     public var pageIndicatorColor: Color?
     /// Color of the selected page-indicator dot. `nil` falls back to

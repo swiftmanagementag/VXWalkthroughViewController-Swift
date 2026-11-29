@@ -12,19 +12,19 @@ struct InfoPageView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        VStack(spacing: 24) {
+        VStack(alignment: theme.contentAlignment.horizontal, spacing: 24) {
             Spacer(minLength: 0)
 
             if !step.image.isEmpty, !(theme.hidesImagesAtAccessibilitySizes && dynamicTypeSize.isAccessibilitySize) {
                 WalkthroughImageView(image: step.image, style: theme.imageStyle)
             }
 
-            VStack(spacing: 24) {
+            VStack(alignment: theme.contentAlignment.horizontal, spacing: 24) {
                 if !step.title.isEmpty {
                     Text(step.title.attributedString())
                         .font(theme.titleFont)
                         .foregroundStyle(theme.titleColor)
-                        .multilineTextAlignment(.center)
+                        .multilineTextAlignment(theme.contentAlignment.text)
                         .accessibilityIdentifier("walkthrough.page.title")
                 }
 
@@ -32,7 +32,7 @@ struct InfoPageView: View {
                     Text(body.attributedString())
                         .font(theme.bodyFont)
                         .foregroundStyle(theme.bodyColor)
-                        .multilineTextAlignment(.center)
+                        .multilineTextAlignment(theme.contentAlignment.text)
                         .accessibilityIdentifier("walkthrough.page.body")
                 }
             }
@@ -41,7 +41,7 @@ struct InfoPageView: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: theme.contentAlignment.frame)
         .walkthroughBarModeScrolling()
     }
 }
