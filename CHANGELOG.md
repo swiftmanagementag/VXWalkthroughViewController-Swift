@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-02
+
+### Fixed
+
+- **Login page: the scan button no longer truncates at large text sizes.**
+  With a bottom bar, the Login button is drawn by the bar, but its zero-height
+  placeholder still took half of the page's row, so "Code scannen" truncated
+  from XXXL on a 320 pt screen ("Code scann…", "Cod…", a mid-word "Cod / e
+  scan"). The placeholder now takes no width and the scan button spans the row.
+  Without a bottom bar, Login and scan share the row in equal halves only while
+  the wider label fits its half (`SideActionRowLayout`); otherwise they stack
+  full width. The scan label wraps at word boundaries and keeps a 50 pt height.
+
 ## [2.4.0] - 2026-12-02
 
 ### Added

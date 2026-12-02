@@ -16,6 +16,8 @@ struct LoginPageView: View {
     @FocusState private var focus: Field?
     @Environment(\.walkthroughTheme) private var theme
     @Environment(\.walkthroughScanHandler) private var scanHandler
+    @Environment(\.walkthroughHasBottomBar) private var hasBottomBar
+    @Environment(\.walkthroughStepID) private var stepID
 
     private enum Field { case login, password }
 
@@ -36,20 +38,7 @@ struct LoginPageView: View {
                     passwordField
                 }
 
-                HStack(spacing: 12) {
-                    WalkthroughPrimaryButton(
-                        title: spec.buttonTitle,
-                        isLoading: proxy.state.isLoading,
-                        isEnabled: isValid
-                    ) {
-                        focus = nil
-                        Task { await proxy.submit(.login(Credentials(login: login, password: password))) }
-                    }
-
-                    if showsScan {
-                        scanButton
-                    }
-                }
+                actionRow
 
                 // A SECOND route to the same outcome — e.g. buy instead of
                 // signing in, where a purchase also unlocks the sets.
@@ -77,6 +66,45 @@ struct LoginPageView: View {
         .onAppear {
             if login.isEmpty { login = spec.loginValue }
             if password.isEmpty { password = spec.passwordValue }
+        }
+    }
+
+    /// The bar draws the primary itself (`WalkthroughPrimaryButton` then only
+    /// registers it), so the page row holds the scan button alone.
+    private var primaryRendersInBar: Bool { hasBottomBar && stepID != nil }
+
+    private var primaryButton: some View {
+        WalkthroughPrimaryButton(
+            title: spec.buttonTitle,
+            isLoading: proxy.state.isLoading,
+            isEnabled: isValid
+        ) {
+            focus = nil
+            Task { await proxy.submit(.login(Credentials(login: login, password: password))) }
+        }
+    }
+
+    /// Login and scan side by side while both labels fit, else stacked full width
+    /// (`SideActionRowLayout`).
+    /// ⚠️ With a bottom bar the primary is a zero-height registrant. It used to keep
+    /// its half of an `HStack`, which left the scan button half the row and
+    /// truncated "Code scannen" from XXXL (SML1130-10); it now sits behind the scan
+    /// button and takes no width.
+    @ViewBuilder
+    private var actionRow: some View {
+        if primaryRendersInBar {
+            if showsScan {
+                scanButton.background(alignment: .top) { primaryButton }
+            } else {
+                primaryButton
+            }
+        } else if showsScan {
+            SideActionRowLayout(spacing: 12) {
+                primaryButton
+                scanButton
+            }
+        } else {
+            primaryButton
         }
     }
 
@@ -129,9 +157,14 @@ struct LoginPageView: View {
             Task { await scan() }
         } label: {
             if let scanTitle = spec.scanTitle, !scanTitle.isEmpty {
+                // Wraps at word boundaries when the row stacks it full width; never
+                // truncates (SML1130-10).
                 Label(scanTitle, systemImage: "qrcode.viewfinder")
                     .font(.headline)
                     .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
                     .frame(maxWidth: .infinity, minHeight: Self.actionHeight)
                     .background(theme.accent, in: .rect(cornerRadius: Self.actionCornerRadius))
             } else {
@@ -149,6 +182,10 @@ struct LoginPageView: View {
         // agree, and it is also what allows a solid accent with a white label: a
         // `.bordered` button tints its TEXT, never its fill.
         .buttonStyle(.plain)
+        // The WHOLE button keeps its two-line height. ⛔ Not on the label alone: on a page whose content is taller than
+        // the screen the label kept two lines while the background was squeezed to one, and "scannen" hung below the
+        // orange (AX5, 320 × 693 pt).
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityIdentifier("walkthrough.login.scan")
         .accessibilityLabel(spec.scanTitle.map { $0.isEmpty ? "Scan code" : $0 } ?? "Scan code")
     }
