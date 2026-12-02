@@ -27,6 +27,7 @@ public struct WalkthroughView: View {
     private var actionHandler: WalkthroughActionHandler?
     private var customProviders: [String: @MainActor (WalkthroughPageProxy) -> AnyView] = [:]
     private var initialStepID: String?
+    private var pageIndicator: WalkthroughPageIndicatorProvider?
 
     @State private var model: WalkthroughModel?
 
@@ -40,7 +41,8 @@ public struct WalkthroughView: View {
                 WalkthroughContainer(
                     model: model,
                     showsClose: showsClose,
-                    customProviders: customProviders
+                    customProviders: customProviders,
+                    pageIndicator: pageIndicator
                 )
             } else {
                 walkthrough.theme.background.ignoresSafeArea()
@@ -103,6 +105,19 @@ public struct WalkthroughView: View {
     public func showsCloseButton(_ shows: Bool) -> Self {
         var copy = self
         copy.showsClose = shows
+        return copy
+    }
+
+    /// Replaces the stock page dots of the `.bottomBar` navigation style with
+    /// the host's own indicator. The context's `page` binding follows every
+    /// swipe and button press, and writing it navigates (a tap or scrub on the
+    /// dots). The bar keeps the indicator at its own size; in `.compactRow` it
+    /// sits on the leading side of the row. No effect with `.cornerControls`.
+    public func walkthroughPageIndicator<Content: View>(
+        @ViewBuilder _ content: @escaping @MainActor (WalkthroughPageIndicatorContext) -> Content
+    ) -> Self {
+        var copy = self
+        copy.pageIndicator = { context in AnyView(content(context)) }
         return copy
     }
 

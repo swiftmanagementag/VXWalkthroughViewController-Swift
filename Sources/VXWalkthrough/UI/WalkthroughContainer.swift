@@ -24,6 +24,8 @@ struct WalkthroughContainer: View {
     @Bindable var model: WalkthroughModel
     let showsClose: Bool
     let customProviders: [String: @MainActor (WalkthroughPageProxy) -> AnyView]
+    /// The host's page indicator for the bottom bar (`nil` = the stock dots).
+    var pageIndicator: WalkthroughPageIndicatorProvider?
 
     @State private var scrolledID: String?
     // Tallest non-image content across pages, and the diameter resolved from
@@ -62,7 +64,8 @@ struct WalkthroughContainer: View {
                         WalkthroughBottomBar(
                             model: model,
                             style: barStyle,
-                            pageAction: model.currentStepID.flatMap { barActions[$0] }
+                            pageAction: model.currentStepID.flatMap { barActions[$0] },
+                            pageIndicator: pageIndicator
                         )
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { newValue in
                             barHeight = newValue

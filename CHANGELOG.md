@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Bottom bar: `.compactRow` layout.** `BottomBarStyle.layout` (default
+  `.stacked`, unchanged) can ask for one row: the page indicator on the leading
+  side, `[secondary] [primary]` side by side on the trailing side. The bar falls
+  back to the stack by itself below 375 pt, at accessibility text sizes, on a
+  page with its own side action, and when the labels would not fit at 80 % of
+  their size (`BottomBarLayoutResolver`). Both buttons keep a 44 pt target.
+- **`WalkthroughView.walkthroughPageIndicator`.** A host-provided page indicator
+  for the bottom bar, in place of the stock dots. Its
+  `WalkthroughPageIndicatorContext.page` binding follows the walkthrough and
+  navigates it when written (tap or scrub on the dots).
+
 ## [2.3.0] - 2026-06-07
 
 ### Added

@@ -131,6 +131,23 @@ public struct WalkthroughTheme: Sendable, Equatable {
         public var maxWidth: CGFloat
         public var horizontalPadding: CGFloat
         public var spacing: CGFloat
+        /// How the bar arranges the page indicator and its buttons (default
+        /// `.stacked`, the original look).
+        public var layout: Layout
+
+        /// The arrangement of the bar.
+        public enum Layout: Sendable, Equatable {
+            /// The page indicator above a full-width primary button, the text
+            /// secondary below it.
+            case stacked
+            /// One row: the page indicator on the leading side, `[secondary]
+            /// [primary]` side by side on the trailing side, to save height.
+            /// Falls back to `.stacked` by itself below 375 pt, at accessibility
+            /// text sizes, when a page adds its own side action, and when the
+            /// labels would not fit at 80 % of their size
+            /// (`BottomBarLayoutResolver`).
+            case compactRow
+        }
 
         public init(
             nextTitle: String = "Next",
@@ -144,7 +161,8 @@ public struct WalkthroughTheme: Sendable, Equatable {
             maximumDynamicTypeSize: DynamicTypeSize = .accessibility2,
             maxWidth: CGFloat = 560,
             horizontalPadding: CGFloat = 24,
-            spacing: CGFloat = 12
+            spacing: CGFloat = 12,
+            layout: Layout = .stacked
         ) {
             self.nextTitle = nextTitle
             self.doneTitle = doneTitle
@@ -158,6 +176,7 @@ public struct WalkthroughTheme: Sendable, Equatable {
             self.maxWidth = maxWidth
             self.horizontalPadding = horizontalPadding
             self.spacing = spacing
+            self.layout = layout
         }
     }
 

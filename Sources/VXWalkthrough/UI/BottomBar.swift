@@ -146,12 +146,151 @@ struct WalkthroughBottomBar: View {
     let style: WalkthroughTheme.BottomBarStyle
     /// The current page's own action, if it has one.
     let pageAction: WalkthroughBarAction?
+    /// The host's own page indicator, in place of the stock dots.
+    var pageIndicator: WalkthroughPageIndicatorProvider?
 
     @Environment(\.walkthroughTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// `.compactRow` measurements (see `BottomBarLayoutResolver`).
+    @State private var screenWidth: CGFloat = 0
+    @State private var indicatorWidth: CGFloat = 0
+    @State private var primaryLabelWidth: CGFloat = 0
+    @State private var secondaryLabelWidth: CGFloat = 0
+
+    /// The one forward action and the one way out the bar shows on this page.
+    private struct Buttons {
+        var primaryTitle: String
+        var primaryEnabled = true
+        var primaryLoading = false
+        var primaryID: String
+        var primary: () -> Void
+        var secondaryTitle: String?
+        var secondaryID: String
+        var secondary: () -> Void
+        var pageSecondary: WalkthroughBarAction.Secondary?
+    }
+
+    private var buttons: Buttons {
+        if let pageAction {
+            return Buttons(
+                primaryTitle: pageAction.title,
+                primaryEnabled: pageAction.isEnabled,
+                primaryLoading: pageAction.isLoading,
+                primaryID: "walkthrough.primaryButton",
+                primary: { pageAction.perform() },
+                secondaryTitle: style.laterTitle,
+                secondaryID: "walkthrough.later",
+                secondary: { model.goNext() },
+                pageSecondary: pageAction.secondary
+            )
+        }
+        return Buttons(
+            primaryTitle: model.isLast ? style.doneTitle : style.nextTitle,
+            primaryID: "walkthrough.next",
+            primary: { model.goNext() },
+            secondaryTitle: model.isLast ? nil : style.skipTitle,
+            secondaryID: "walkthrough.close",
+            secondary: { model.finish() }
+        )
+    }
+
+    private var showsIndicator: Bool {
+        style.showsPageIndicator && model.numberOfPages > 1
+    }
+
+    /// The layout this bar draws now: the requested one, or the stack when the
+    /// row does not fit.
+    var resolvedLayout: WalkthroughTheme.BottomBarStyle.Layout {
+        let buttons = buttons
+        let content = min(screenWidth, style.maxWidth) - 2 * style.horizontalPadding
+        return BottomBarLayoutResolver.resolve(style.layout, .init(
+            screenWidth: screenWidth,
+            availableWidth: content,
+            isAccessibilitySize: dynamicTypeSize.isAccessibilitySize,
+            hasPageSecondary: buttons.pageSecondary != nil,
+            indicatorWidth: showsIndicator ? indicatorWidth : 0,
+            primaryLabelWidth: primaryLabelWidth,
+            secondaryLabelWidth: buttons.secondaryTitle == nil ? nil : secondaryLabelWidth
+        ))
+    }
 
     var body: some View {
+        let buttons = buttons
+        Group {
+            if resolvedLayout == .compactRow {
+                row(buttons)
+            } else {
+                stack(buttons)
+            }
+        }
+        .padding(.horizontal, style.horizontalPadding)
+        .padding(.top, style.spacing)
+        .padding(.bottom, 8)
+        .frame(maxWidth: style.maxWidth)
+        .background { if style.layout == .compactRow { labelMeasurement(buttons) } }
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { screenWidth = $0 }
+        .dynamicTypeSize(...style.maximumDynamicTypeSize)
+    }
+
+    // MARK: Layouts
+
+    private func stack(_ buttons: Buttons) -> some View {
         VStack(spacing: style.spacing) {
-            if style.showsPageIndicator, model.numberOfPages > 1 {
+            if showsIndicator {
+                indicator
+            }
+
+            BarPrimaryButton(
+                title: buttons.primaryTitle,
+                isEnabled: buttons.primaryEnabled,
+                isLoading: buttons.primaryLoading,
+                style: style,
+                accessibilityID: buttons.primaryID,
+                action: buttons.primary
+            )
+
+            if let side = buttons.pageSecondary {
+                secondary(side.title, id: side.accessibilityID ?? "walkthrough.pageSecondary") { side.perform() }
+            }
+            if let title = buttons.secondaryTitle {
+                secondary(title, id: buttons.secondaryID, action: buttons.secondary)
+            }
+        }
+    }
+
+    /// Indicator leading, `[secondary] [primary]` trailing, one line each.
+    private func row(_ buttons: Buttons) -> some View {
+        HStack(spacing: 0) {
+            if showsIndicator {
+                indicator
+            }
+            Spacer(minLength: BottomBarLayoutResolver.indicatorGap)
+            HStack(spacing: BottomBarLayoutResolver.buttonGap) {
+                if let title = buttons.secondaryTitle {
+                    secondary(title, id: buttons.secondaryID, compact: true, action: buttons.secondary)
+                }
+                BarPrimaryButton(
+                    title: buttons.primaryTitle,
+                    isEnabled: buttons.primaryEnabled,
+                    isLoading: buttons.primaryLoading,
+                    style: style,
+                    accessibilityID: buttons.primaryID,
+                    compact: true,
+                    action: buttons.primary
+                )
+            }
+        }
+    }
+
+    /// The host's indicator when it gave one, else the stock dots; measured for
+    /// the row rule. Never stretched: it keeps its own size in both layouts.
+    private var indicator: some View {
+        Group {
+            if let pageIndicator {
+                pageIndicator(model.pageIndicatorContext)
+            } else {
                 PageIndicator(
                     count: model.numberOfPages,
                     current: model.currentIndex,
@@ -160,47 +299,45 @@ struct WalkthroughBottomBar: View {
                     fallbackColor: theme.titleColor
                 )
             }
-
-            if let pageAction {
-                BarPrimaryButton(
-                    title: pageAction.title,
-                    isEnabled: pageAction.isEnabled,
-                    isLoading: pageAction.isLoading,
-                    style: style,
-                    accessibilityID: "walkthrough.primaryButton"
-                ) { pageAction.perform() }
-
-                if let side = pageAction.secondary {
-                    secondary(side.title, id: side.accessibilityID ?? "walkthrough.pageSecondary") { side.perform() }
-                }
-                secondary(style.laterTitle, id: "walkthrough.later") { model.goNext() }
-            } else {
-                BarPrimaryButton(
-                    title: model.isLast ? style.doneTitle : style.nextTitle,
-                    style: style,
-                    accessibilityID: "walkthrough.next"
-                ) { model.goNext() }
-
-                if !model.isLast {
-                    secondary(style.skipTitle, id: "walkthrough.close") { model.finish() }
-                }
-            }
         }
-        .padding(.horizontal, style.horizontalPadding)
-        .padding(.top, style.spacing)
-        .padding(.bottom, 8)
-        .frame(maxWidth: style.maxWidth)
-        .frame(maxWidth: .infinity)
-        .dynamicTypeSize(...style.maximumDynamicTypeSize)
+        .fixedSize()
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { indicatorWidth = $0 }
     }
 
-    private func secondary(_ title: String, id: String, action: @escaping () -> Void) -> some View {
+    /// The labels at their natural width, invisible, so the row rule knows
+    /// whether they fit before the row is drawn (⛔ not `ViewThatFits`: it
+    /// compares natural sizes only, so it cannot allow the 80 % shrink).
+    private func labelMeasurement(_ buttons: Buttons) -> some View {
+        ZStack {
+            Text(buttons.primaryTitle)
+                .font(.headline)
+                .fixedSize()
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { primaryLabelWidth = $0 }
+            Text(buttons.secondaryTitle ?? "")
+                .font(Self.secondaryFont)
+                .fixedSize()
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { secondaryLabelWidth = $0 }
+        }
+        .hidden()
+        .accessibilityHidden(true)
+    }
+
+    private static let secondaryFont = Font.body.weight(.semibold)
+
+    private func secondary(_ title: String, id: String, compact: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.body.weight(.semibold))
+                .font(Self.secondaryFont)
                 .foregroundStyle(style.secondaryColor ?? theme.titleColor)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .lineLimit(compact ? 1 : nil)
+                .minimumScaleFactor(compact ? BottomBarLayoutResolver.minimumScaleFactor : 1)
+                .padding(.horizontal, compact ? BottomBarLayoutResolver.secondaryPadding : 0)
+                .frame(
+                    minWidth: BottomBarLayoutResolver.minimumTarget,
+                    maxWidth: compact ? nil : .infinity,
+                    minHeight: BottomBarLayoutResolver.minimumTarget
+                )
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -215,13 +352,17 @@ private struct BarPressStyle: ButtonStyle {
     }
 }
 
-/// The bar's primary button: full width, labeled, wraps rather than truncates.
+/// The bar's primary button: labeled, full width in the stack (wraps rather
+/// than truncates), its own width in the row (one line, shrinking at most to
+/// `BottomBarLayoutResolver.minimumScaleFactor`; the bar falls back to the stack
+/// before it would have to shrink further).
 private struct BarPrimaryButton: View {
     let title: String
     var isEnabled: Bool = true
     var isLoading: Bool = false
     let style: WalkthroughTheme.BottomBarStyle
     let accessibilityID: String
+    var compact = false
     let action: () -> Void
 
     @Environment(\.walkthroughTheme) private var theme
@@ -240,6 +381,8 @@ private struct BarPrimaryButton: View {
             ZStack {
                 Text(title)
                     .multilineTextAlignment(.center)
+                    .lineLimit(compact ? 1 : nil)
+                    .minimumScaleFactor(compact ? BottomBarLayoutResolver.minimumScaleFactor : 1)
                     .opacity(isLoading ? 0 : 1)
                 if isLoading {
                     ProgressView().tint(buttonStyle.foreground)
@@ -247,9 +390,9 @@ private struct BarPrimaryButton: View {
             }
             .font(.headline)
             .foregroundStyle(buttonStyle.foreground)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, BottomBarLayoutResolver.primaryPadding)
             .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, minHeight: 50)
+            .frame(minWidth: BottomBarLayoutResolver.minimumTarget, maxWidth: compact ? nil : .infinity, minHeight: 50)
             .background(fill)
             .contentShape(Rectangle())
         }
